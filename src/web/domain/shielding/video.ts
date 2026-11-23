@@ -8,6 +8,7 @@ import localMKData, {
     getMinimumDurationGm,
     getMinimumPlayGm,
     isCommentDisabledVideosBlockedGm,
+    isDanmakuDisabledVideosBlockedGm,
     isEffectiveUIDShieldingOnlyVideo,
     isFollowers7DaysOnlyVideosBlockedGm,
     isMaximumBarrageGm,
@@ -187,6 +188,25 @@ const asyncBlockArgueMsgContent = async (argueMsg: string | undefined): Promise<
     return res
 }
 
+/**
+ * 异步检查视频是否被UP主关闭弹幕（不能发送弹幕）
+ * 读取弹幕元数据 state：0 开放，1 禁止
+ * 多P/合集按第一P的cid判断（B站关闭弹幕后整个合集延续关闭）
+ * @param videoInfo {VideoShieldData['videoInfo']} 视频详情
+ * @param bv {string} 视频bv号，用于请求队列缓存
+ */
+const asyncBlockDanmakuDisabledVideo = async (videoInfo: VideoShieldData['videoInfo'], bv: string): Promise<void> => {
+    if (!isDanmakuDisabledVideosBlockedGm() || !bv) return
+    const res = await bvRequestQueue.videoDanmakuStateRequestQueue.addBv(bv, videoInfo.cid)
+    if (!res.state) {
+        console.warn('获取视频弹幕状态失败:' + res.message)
+        return
+    }
+    if (res.disabled) {
+        return Promise.reject({state: true, type: '不能发弹幕类视频', matching: 'UP主已关闭弹幕'})
+    }
+}
+
 /** 响应层可用的基础视频字段，不依赖页面DOM */
 type SyncVideoData = Pick<VideoData, 'title' | 'name'> & Partial<Pick<VideoData, 'uid' | 'nDuration' | 'nBulletChat' | 'nPlayCount' | 'bv'>>;
 
@@ -353,6 +373,7 @@ const shieldingOtherVideoParameter = async (result: VideoShieldData, videoData: 
                 return Promise.reject({state, type: '精选评论类视频'})
             }
         })
+        .then(() => asyncBlockDanmakuDisabledVideo(videoInfo, videoData.bv!))
         .then(() => asyncBlockArgueMsgContent(videoInfo['argue_msg']))
         .then(() => {
             const mergeData = {...result, ...videoData}

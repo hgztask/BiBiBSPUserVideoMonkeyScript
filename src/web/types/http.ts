@@ -54,6 +54,8 @@ export interface VideoStat {
 export interface VideoInfo {
     /** 合作成员列表，非合作视频没有此项 */
     staff?: any[]
+    /** 视频cid（第一P），用于查询弹幕元数据 */
+    cid?: number
     /** 子分区名称 */
     tname: string
     /** 子分区名称v2 */
@@ -159,4 +161,14 @@ export interface ReplyBoxResult {
     disabled?: boolean
     /** 异常错误信息 */
     e?: any
+}
+
+/** 视频弹幕元数据请求结果 */
+export interface DanmakuViewResult {
+    /** 请求是否成功 */
+    state: boolean
+    /** 响应消息 */
+    message: string
+    /** 是否禁止发送弹幕（UP主已关闭弹幕） */
+    disabled?: boolean
 }

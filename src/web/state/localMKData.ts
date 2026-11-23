@@ -524,6 +524,11 @@ export const isCommentDisabledVideosBlockedGm = (): boolean => {
     return GM_getValue('is_comment_disabled_videos_blocked_gm', false)
 }
 
+/** 是否屏蔽视频类-不能发弹幕（UP主已关闭弹幕）的视频 */
+export const isDanmakuDisabledVideosBlockedGm = (): boolean => {
+    return GM_getValue('is_danmaku_disabled_videos_blocked_gm', false)
+}
+
 /** 获取发布类型缓存卡片列表 */
 export const getReleaseTypeCardsGm = (): string[] => {
     return GM_getValue('release_type_cards_gm', [])

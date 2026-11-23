@@ -14,6 +14,8 @@ interface VideoStat {
 
 interface VideoInfoData {
     staff?: any[]
+    /** 视频cid（第一P） */
+    cid?: number
     tname: string
     tname_v2: string
     desc: string

@@ -11,8 +11,9 @@ describe("bFetch 默认导出", () => {
         vi.resetModules();
     });
 
-    it("包含评论输入框描述请求函数", async () => {
+    it("包含评论输入框描述与弹幕状态请求函数", async () => {
         const {default: bFetch} = await import("../src/web/core/http/bFetch.ts");
         expect(typeof bFetch.fetchGetVideoReplyBoxDescription).toBe("function");
+        expect(typeof bFetch.fetchGetVideoDanmakuState).toBe("function");
     });
 });

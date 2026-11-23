@@ -3,6 +3,7 @@ import {ref, watch} from 'vue';
 import localMKData, {
   getLimitationVideoSubmitSumGm,
   isCommentDisabledVideosBlockedGm,
+  isDanmakuDisabledVideosBlockedGm,
   isFollowers7DaysOnlyVideosBlockedGm,
   isLimitationVideoSubmitStatusGm,
   isSeniorMemberOnly,
@@ -27,6 +28,7 @@ const isSeniorMemberOnlyVal = ref(isSeniorMemberOnly());
 const isVideosInFeaturedCommentsBlockedVal = ref(isVideosInFeaturedCommentsBlockedGm());
 const isFollowers7DaysOnlyVideosBlockedVal = ref(isFollowers7DaysOnlyVideosBlockedGm());
 const isCommentDisabledVideosBlockedVal = ref(isCommentDisabledVideosBlockedGm());
+const isDanmakuDisabledVideosBlockedVal = ref(isDanmakuDisabledVideosBlockedGm());
 
 watch(blockFollowed, (n) => {
   GM_setValue('blockFollowed', n);
@@ -70,6 +72,9 @@ watch(isFollowers7DaysOnlyVideosBlockedVal, (n) => {
 watch(isCommentDisabledVideosBlockedVal, (n) => {
   GM_setValue('is_comment_disabled_videos_blocked_gm', n);
 });
+watch(isDanmakuDisabledVideosBlockedVal, (n) => {
+  GM_setValue('is_danmaku_disabled_videos_blocked_gm', n);
+});
 </script>
 
 <template>
@@ -96,13 +101,16 @@ watch(isCommentDisabledVideosBlockedVal, (n) => {
       <el-switch v-model="is_up_owner_exclusive" active-text="屏蔽充电专属视频"></el-switch>
       <el-switch v-model="is_senior_member_val" active-text="屏蔽硬核会员"/>
       <el-divider/>
-      <div>下面三个选项尽量不要启用，任意一个启用都会增加对b站的请求次数，请酌情使用</div>
+      <div>以下选项尽量不要启用，任意一个启用都会增加对b站的请求次数，请酌情使用</div>
       <el-tooltip content="视频评论区评论被up主精选后对所有人可见">
         <el-switch v-model="isVideosInFeaturedCommentsBlockedVal" active-text="屏蔽精选评论区类视频"/>
       </el-tooltip>
       <el-switch v-model="isFollowers7DaysOnlyVideosBlockedVal" active-text="屏蔽关注UP主7天以上的人可发评论类视频"/>
       <el-tooltip content="视频评论区输入框是禁止输入状态而非可输入类视频">
         <el-switch v-model="isCommentDisabledVideosBlockedVal" active-text="屏蔽禁止评论类视频"/>
+      </el-tooltip>
+      <el-tooltip content="视频弹幕被UP主关闭时屏蔽（播放器提示“UP主已关闭弹幕”）">
+        <el-switch v-model="isDanmakuDisabledVideosBlockedVal" active-text="屏蔽不能发弹幕类视频"/>
       </el-tooltip>
       <el-divider/>
       <el-row>

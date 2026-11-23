@@ -1,14 +1,15 @@
 import bFetch from './bFetch.ts'
 import {getRequestFrequencyVal} from "@/state/localMKData.ts";
-import type { FetchVideoInfoResult, ReplyBoxResult } from "@/types/http";
+import type { FetchVideoInfoResult, ReplyBoxResult, DanmakuViewResult } from "@/types/http";
 
 interface BvRequestQueueOptions<T = any> {
     interval?: number;
-    fetchBvData?: (bv: string) => Promise<T>;
+    fetchBvData?: (bv: string, extra?: any) => Promise<T>;
 }
 
 interface QueueItem<T = any> {
     bv: string;
+    extra?: any;
     resolve: (value: T) => void;
     reject: (reason?: any) => void;
 }
@@ -18,7 +19,7 @@ class BvRequestQueue<T = any> {
     #queue: QueueItem<T>[] = [];
     #processing = false;
     #interval = 1000;
-    #fetchBvData: ((bv: string) => Promise<T>) | null = null;
+    #fetchBvData: ((bv: string, extra?: any) => Promise<T>) | null = null;
 
     constructor(options: BvRequestQueueOptions<T> = {}) {
         this.#interval = options.interval ?? 1000;
@@ -29,12 +30,12 @@ class BvRequestQueue<T = any> {
         this.#interval = interval;
     }
 
-    addBv(bv: string): Promise<T> {
+    addBv(bv: string, extra?: any): Promise<T> {
         if (this.#cacheMap.has(bv)) {
             return this.#cacheMap.get(bv)!;
         }
         const promise = new Promise<T>((resolve, reject) => {
-            this.#queue.push({bv, resolve, reject});
+            this.#queue.push({bv, extra, resolve, reject});
             if (!this.#processing) {
                 this.#startProcessing();
             }
@@ -53,9 +54,9 @@ class BvRequestQueue<T = any> {
             this.#processing = false;
             return;
         }
-        const {bv, resolve, reject} = this.#queue.shift()!;
+        const {bv, extra, resolve, reject} = this.#queue.shift()!;
         try {
-            const result = await this.#fetchBvData!(bv);
+            const result = await this.#fetchBvData!(bv, extra);
             resolve(result);
         } catch (error) {
             this.#cacheMap.delete(bv);
@@ -93,13 +94,20 @@ const fetchGetVideoReplyBoxDescRequestQueue = new BvRequestQueue<ReplyBoxResult>
     }
 })
 
+const videoDanmakuStateRequestQueue = new BvRequestQueue<DanmakuViewResult>({
+    fetchBvData: (bv: string, cid?: number): Promise<DanmakuViewResult> => {
+        return bFetch.fetchGetVideoDanmakuState(bv, cid)
+    }
+})
+
 const setAllRequestInterval = (interval: number): void => {
     videoInfoRequestQueue.setInterval(interval);
     fetchGetVideoReplyBoxDescRequestQueue.setInterval(interval);
+    videoDanmakuStateRequestQueue.setInterval(interval);
 }
 
 setAllRequestInterval(getRequestFrequencyVal() * 1000);
 
 export default {
-    videoInfoRequestQueue, fetchGetVideoReplyBoxDescRequestQueue, setAllRequestInterval
+    videoInfoRequestQueue, fetchGetVideoReplyBoxDescRequestQueue, videoDanmakuStateRequestQueue, setAllRequestInterval
 }

@@ -10,7 +10,9 @@ import type {
     UserInfo,
     FetchVideoInfoResult,
     ReplyBoxResult,
+    DanmakuViewResult,
 } from "@/types/http";
+import {parseDanmakuViewMeta} from "./dmViewProto.ts";
 
 /** 请求获取B站弹幕屏蔽词，过滤掉type=2的用户屏蔽规则 */
 const fetchGetBarrageBlockingWords = (): Promise<BarrageBlockingResult> => {
@@ -73,6 +75,7 @@ const fetchGetVideoInfo = async (bvId: string): Promise<FetchVideoInfoResult> =>
     const {
         View: {
             staff,
+            cid,
             tname,
             tname_v2,
             desc,
@@ -120,6 +123,7 @@ const fetchGetVideoInfo = async (bvId: string): Promise<FetchVideoInfoResult> =>
 
     const videoInfo: VideoInfo = {
         staff,
+        cid,
         tname,
         tname_v2,
         desc,
@@ -196,6 +200,50 @@ const fetchGetVideoReplyBoxDescription = async (bv: string): Promise<ReplyBoxRes
     })
 }
 
+/** 通过bv号获取视频第一P的cid，用于旧缓存缺少cid时兜底 */
+const fetchGetVideoFirstCid = async (bv: string): Promise<number | null> => {
+    try {
+        const response = await fetch(`https://api.bilibili.com/x/player/pagelist?bvid=${encodeURIComponent(bv)}`)
+        if (response.status !== 200) return null
+        const {code, data} = await response.json()
+        if (code !== 0 || !Array.isArray(data) || data.length === 0) return null
+        const cid = Number(data[0]?.cid)
+        return Number.isFinite(cid) && cid > 0 ? cid : null
+    } catch {
+        return null
+    }
+}
+
+/**
+ * 请求视频弹幕元数据，判断UP主是否关闭了弹幕（禁止发送）
+ * @param bv {string} 视频bv号
+ * @param cid {number} 视频cid（第一P），缺省时通过分P接口获取，兼容旧缓存
+ */
+const fetchGetVideoDanmakuState = async (bv: string, cid?: number): Promise<DanmakuViewResult> => {
+    let videoCid = cid
+    if (typeof videoCid !== 'number' || videoCid <= 0) {
+        const resolvedCid = await fetchGetVideoFirstCid(bv)
+        if (resolvedCid === null) return {state: false, message: '获取视频cid失败'}
+        videoCid = resolvedCid
+    }
+    try {
+        const response = await fetch(`https://api.bilibili.com/x/v2/dm/web/view?type=1&oid=${videoCid}`, {credentials: 'include'})
+        if (response.status !== 200) {
+            return {state: false, message: `网络请求失败，状态码：${response.status}`}
+        }
+        const contentType = response.headers.get('content-type') ?? ''
+        if (contentType.includes('json')) {
+            const res = await response.json()
+            return {state: false, message: res?.message || `接口返回错误，code=${res?.code}`}
+        }
+        const meta = parseDanmakuViewMeta(await response.arrayBuffer())
+        if (meta === null) return {state: false, message: '弹幕元数据解析失败'}
+        return {state: true, message: '获取成功', disabled: meta.state === 1}
+    } catch {
+        return {state: false, message: '请求失败'}
+    }
+}
+
 /** 通过uid请求用户信息（昵称、等级），无效uid或请求失败返回 null */
 const userInfoCache = new Map<string, { uid: string, name: string, level: number } | null>();
 const fetchUserInfoByMid = async (mid: string | number): Promise<{ uid: string, name: string, level: number } | null> => {
@@ -225,16 +273,19 @@ declare global {
     interface Window {
         fetchGetVideoInfo: typeof fetchGetVideoInfo
         fetchGetVideoReplyBoxDescription: typeof fetchGetVideoReplyBoxDescription
+        fetchGetVideoDanmakuState: typeof fetchGetVideoDanmakuState
     }
 }
 
 window.fetchGetVideoInfo = fetchGetVideoInfo
 window.fetchGetVideoReplyBoxDescription = fetchGetVideoReplyBoxDescription
+window.fetchGetVideoDanmakuState = fetchGetVideoDanmakuState
 
 export default {
     fetchGetVideoInfo,
     fetchGetBarrageBlockingWords,
     fetchGetAttentionInfo,
     fetchUserInfoByMid,
-    fetchGetVideoReplyBoxDescription
+    fetchGetVideoReplyBoxDescription,
+    fetchGetVideoDanmakuState
 }

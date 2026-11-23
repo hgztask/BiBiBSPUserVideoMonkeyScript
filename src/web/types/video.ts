@@ -56,6 +56,8 @@ export interface VideoShieldData {
     };
     /** 视频信息 */
     videoInfo: {
+        /** 视频cid（第一P） */
+        cid?: number;
         /** 视频分辨率 */
         dimension?: any;
         /** 版权类型，1原创2转载 */

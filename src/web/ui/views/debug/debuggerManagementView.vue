@@ -40,6 +40,7 @@ const printEventBut = () => {
 const printReqIntervalQueueVal = () => {
   console.log(bvRequestQueue.videoInfoRequestQueue);
   console.log(bvRequestQueue.fetchGetVideoReplyBoxDescRequestQueue);
+  console.log(bvRequestQueue.videoDanmakuStateRequestQueue);
 };
 
 watch(bAfterLoadingThePageOpenMainPanel, (b) => {
