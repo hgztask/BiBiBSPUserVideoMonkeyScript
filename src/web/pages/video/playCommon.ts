@@ -3,6 +3,7 @@ import elUtil from "../../core/util/elUtil.ts";
 import {eventEmitter} from "@/core/EventEmitter.ts";
 import ruleUtil from "../../core/util/ruleUtil.ts";
 import urlUtil from "../../core/util/urlUtil.ts";
+import {hideTagShieldButtonGm} from "../../state/localMKData.ts";
 
 const getPlayCountAndBulletChatAndDuration = (el: any) => {
     const playInfo = el.querySelector('.playinfo').innerHTML.trim();
@@ -69,16 +70,25 @@ export default {
      * 需要注意这里如果不等待顶栏加载完，会导致播放页顶栏消失问题
      */
     async insertTagShieldButton() {
+        if (hideTagShieldButtonGm()) return;
         await elUtil.findElement('#biliMainHeader #nav-searchform', {interval: 4000});
         const el = await elUtil.findElement('.video-tag-container');
         if (!el || !el.firstElementChild) return;
+        // await 期间开关可能被切换，插入前再确认一次
+        if (hideTagShieldButtonGm()) return;
+        // 已插入过则直接复用，避免重复按钮与重复的 hover 监听
+        if (el.querySelector('.gz_tag_shield_button')) return;
         const butEl = document.createElement('button');
         butEl.setAttribute('gz_type', '');
+        butEl.className = 'gz_tag_shield_button';
         butEl.textContent = '屏蔽标签';
         butEl.style.display = 'none';
         el.firstElementChild.appendChild(butEl);
         el.addEventListener('mouseout', () => butEl.style.display = 'none')
-        el.addEventListener('mouseover', () => butEl.style.display = '');
+        el.addEventListener('mouseover', () => {
+            if (hideTagShieldButtonGm()) return;
+            butEl.style.display = ''
+        });
         butEl.addEventListener('click', () => {
             const list: any[] = [];
             for (let tag of getVideoTags()) {

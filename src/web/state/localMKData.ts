@@ -356,6 +356,11 @@ export const hideBlockButtonGm = (): boolean => {
     return GM_getValue('hide_block_button_gm', false)
 }
 
+/** 是否隐藏视频播放页标签栏的「屏蔽标签」按钮 */
+export const hideTagShieldButtonGm = (): boolean => {
+    return GM_getValue('hide_tag_shield_button_gm', false)
+}
+
 /** 是否检查嵌套动态内容 */
 export const isCheckNestedDynamicContentGm = (): boolean => {
     return GM_getValue('is_check_nested_dynamic_content_gm', false)
