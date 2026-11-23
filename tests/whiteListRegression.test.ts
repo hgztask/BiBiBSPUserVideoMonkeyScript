@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.resetModules();
 });
@@ -47,6 +48,46 @@ describe("uid白名单最高优先", () => {
         const res = shieldingVideo({title: "某标题视频", name: "普通用户", uid: 999999});
         expect(res.state).toBe(true);
         expect(res.type).toBe("模糊标题");
+    });
+
+    it("shieldingVideoDecorated: 白名单uid不进入深度检查，避免视频详情请求", async () => {
+        gmStore.set("precise_uid_white", [123456]);
+        const [{default: videoShielding}, {eventEmitter}] = await Promise.all([
+            import("../src/web/domain/shielding/video.ts"),
+            import("../src/web/core/EventEmitter.ts"),
+        ]);
+        const emitSpy = vi.spyOn(eventEmitter, "emitAsync").mockImplementation(() => eventEmitter);
+        const el = document.createElement("div");
+        await videoShielding.shieldingVideoDecorated({
+            title: "某视频",
+            name: "白名单用户",
+            uid: 123456,
+            bv: "BV1xx411c7mD",
+            el,
+        }).catch(() => {
+        });
+        expect(emitSpy).not.toHaveBeenCalled();
+        emitSpy.mockRestore();
+    });
+
+    it("shieldingVideoDecorated: 非白名单uid正常进入深度检查", async () => {
+        gmStore.set("precise_uid_white", []);
+        const [{default: videoShielding}, {eventEmitter}] = await Promise.all([
+            import("../src/web/domain/shielding/video.ts"),
+            import("../src/web/core/EventEmitter.ts"),
+        ]);
+        const emitSpy = vi.spyOn(eventEmitter, "emitAsync").mockImplementation(() => eventEmitter);
+        const el = document.createElement("div");
+        await videoShielding.shieldingVideoDecorated({
+            title: "某视频",
+            name: "普通用户",
+            uid: 999999,
+            bv: "BV1xx411c7mD",
+            el,
+        }).catch(() => {
+        });
+        expect(emitSpy).toHaveBeenCalledWith("event:检查其他视频参数", expect.anything(), expect.anything());
+        emitSpy.mockRestore();
     });
 
     it("blockUserUidAndName: 白名单uid命中精确用户名规则不屏蔽", async () => {

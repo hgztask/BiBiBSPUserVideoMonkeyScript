@@ -237,13 +237,15 @@ export const shieldingVideo = (videoData: SyncVideoData): BlockResult => {
 
 /** 装饰版异步视频屏蔽：先同步检查，通过后触发异步获取详细视频信息进行深度检查 */
 const shieldingVideoDecorated = async (videoData: VideoData, method: string = "remove"): Promise<void> => {
-    const {el, bv = "-1"} = videoData;
+    const {el, bv = "-1", uid = -1} = videoData;
     if (el.style.display === "none") return promiseResolve;
     const {state, type, matching = null} = shieldingVideo(videoData);
     if (state) {
         eventEmitter.send('event-屏蔽视频元素', {res: {state, type, matching}, method, videoData})
         return promiseResolve;
     }
+    // UID白名单：同步检查已放行，直接跳过深度检查，避免为白名单视频请求视频详情
+    if (uid !== -1 && blockCheckWhiteUserUid(uid)) return promiseReject;
     if (bv === '-1') return promiseReject;
     eventEmitter.emitAsync('event:检查其他视频参数', videoData, method)
     return promiseReject;
