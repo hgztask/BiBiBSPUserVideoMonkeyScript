@@ -235,5 +235,6 @@ export default {
     fetchGetVideoInfo,
     fetchGetBarrageBlockingWords,
     fetchGetAttentionInfo,
-    fetchUserInfoByMid
+    fetchUserInfoByMid,
+    fetchGetVideoReplyBoxDescription
 }

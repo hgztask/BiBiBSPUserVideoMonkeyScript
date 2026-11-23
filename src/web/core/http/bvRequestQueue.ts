@@ -84,7 +84,7 @@ const videoInfoRequestQueue = new BvRequestQueue<FetchVideoInfoResult>({
 const fetchGetVideoReplyBoxDescRequestQueue = new BvRequestQueue<ReplyBoxResult>({
     fetchBvData: (bv: string): Promise<ReplyBoxResult> => {
         return new Promise((resolve, reject) => {
-            (bFetch as any).fetchGetVideoReplyBoxDescription(bv)
+            bFetch.fetchGetVideoReplyBoxDescription(bv)
                 .then((res: ReplyBoxResult) => {
                     resolve(res)
                 })
